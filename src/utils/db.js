@@ -17,6 +17,7 @@ export const {
   getAllAuthors,
   getTaxonomy,
   getArticle,
+  getArticlePreview,
   getArticleComments,
   getRandomArticle,
   search,

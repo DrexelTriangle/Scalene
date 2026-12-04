@@ -119,6 +119,34 @@ test('article page loads its changing parts as short-cached islands', async ({ p
   expect(errors).toEqual([]);
 });
 
+// The CMS editor's Preview button opens /preview/<token>. Its fixture is the
+// same payload as the live article's, so the two pages must render the same
+// headline and body -- that is the whole promise of a preview -- while the
+// preview is never cached or indexed and says what it is.
+test('editor preview renders the article exactly as the live page does', async ({ page }) => {
+  const slug = 'netanyahu-s-un-visit-sparks-nyc-protests';
+  const token = 'e2ePreviewToken0000000000000000000000000000';
+  const errors = watchErrors(page);
+
+  await page.goto(`/article/${slug}`);
+  const liveTitle = await page.locator('h1').first().innerText();
+  const liveBody = await page.locator('#article').first().innerHTML();
+  await expect(page.getByRole('status').filter({ hasText: 'Preview' })).toHaveCount(0);
+
+  const res = await page.goto(`/preview/${token}`);
+  expect(res?.status()).toBe(200);
+  expect(res?.headers()['cache-control']).toBe('private, no-store');
+  expect(res?.headers()['x-robots-tag']).toBe('noindex, nofollow');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+  expect(await page.locator('h1').first().innerText()).toBe(liveTitle);
+  expect(await page.locator('#article').first().innerHTML()).toBe(liveBody);
+  await expect(page.getByRole('status').filter({ hasText: 'Preview' })).toHaveCount(1);
+  expect(errors).toEqual([]);
+
+  const missing = await page.goto(`/preview/${'x'.repeat(43)}`);
+  expect(missing?.status()).toBe(404);
+});
+
 // The homepage is cached at the edge for a day and purged by its Cache-Tag on
 // every CMS write; what changes without a write loads as islands after it.
 test('homepage is long-cached and tagged, and loads its changing parts as islands', async ({ page }) => {

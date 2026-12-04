@@ -177,6 +177,17 @@ export function createCmsReaders(cms: CmsClient) {
     return sanitizeExcerpts(normalizeArticle(body));
   }
 
+  /**
+   * An editor's preview: the article as the editor has it right now, saved or
+   * not, in the same shape getArticle returns. undefined for an unknown or
+   * expired token.
+   */
+  async function getArticlePreview(token: string, options: { signal?: AbortSignal } = {}): Promise<Article | undefined> {
+    const body = await read<Article>({ endpoint: 'article_preview', path: ['article-previews', token], signal: options.signal });
+    if (body === MISS) return;
+    return sanitizeExcerpts(normalizeArticle(body));
+  }
+
   /** Never throws: comments are not worth failing an article over. */
   async function getArticleComments(article: string, options: { signal?: AbortSignal } = {}): Promise<ArticleComments> {
     try {
@@ -241,6 +252,7 @@ export function createCmsReaders(cms: CmsClient) {
     getAllAuthors,
     getTaxonomy,
     getArticle,
+    getArticlePreview,
     getArticleComments,
     getRandomArticle,
     search,
