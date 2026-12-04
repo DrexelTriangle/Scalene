@@ -1,0 +1,20 @@
+---
+// An editor's preview from the CMS (Preview button in the article editor): the
+// article exactly as it is in the editor, saved or not, rendered by the same
+// ArticleView the live /article/<slug> page uses. The token is the only
+// credential; the CMS expires it after 24 hours. Never cached or indexed
+// (ArticleLayout's preview mode).
+export const prerender = false;
+
+import { getArticlePreview } from "../../utils/db";
+import ArticleView from "../../components/ArticleView.astro";
+
+const { token } = Astro.params;
+const post = token && /^[A-Za-z0-9_-]{43}$/.test(token) ? await getArticlePreview(token) : undefined;
+
+if (!post) {
+  Astro.response.headers.set("Cache-Control", "private, no-store");
+  return Astro.rewrite("/404");
+}
+---
+<ArticleView post={post} preview />

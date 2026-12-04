@@ -1,5 +1,7 @@
 ---
-const { title, article } = Astro.props;
+// preview: an editor's unpublished preview (pages/preview/[token].astro). Same
+// markup, but never cached, indexed or counted as a read.
+const { title, article, preview = false } = Astro.props;
 import Footer from "../components/Footer.astro";
 import Splash from "../components/Splash.astro";
 import Matomo from "../components/Matomo.astro";
@@ -147,10 +149,15 @@ const newsArticleJSON = {
 // Browsers get only a minute: a purge cannot reach a reader's own cache, so a
 // longer max-age would keep a correction or retraction on their screen for as
 // long as it says.
+//
+// A preview is the opposite case: nothing purges it, it is an unpublished
+// draft, and a shared copy would serve one editor's draft to whoever has the
+// link after it expired.
 Astro.response.headers.set(
   "Cache-Control",
-  "public, max-age=60, s-maxage=2592000",
+  preview ? "private, no-store" : "public, max-age=60, s-maxage=2592000",
 );
+if (preview) Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
 ---
 
 <html lang="en">
@@ -181,7 +188,7 @@ Astro.response.headers.set(
     <meta name="google-adsense-account" content="ca-pub-3937492883909624" />
     {description && <meta name="description" content={description} />}
     {keywordTags.length > 0 && <meta name="keywords" content={keywordTags.join(", ")} />}
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={preview ? "noindex, nofollow" : "index, follow"} />
 
     <meta property="og:site_name" content={siteTitle} />
     <meta property="og:type" content="article" />
@@ -219,6 +226,6 @@ Astro.response.headers.set(
       <slot />
     </main>
     <Footer />
-    <Matomo />
+    {!preview && <Matomo />}
   </body>
 </html>
