@@ -269,10 +269,10 @@ export const STAFF: StaffMember[] = [
     photo: responsive("2026/04/BobbySaunders_byKaseyShamis.jpg"),
   },
   {
-    name: "Lena Luciano",
+    name: "Michael Davis",
     role: "Co-Chief Opinion Editor",
-    emails: ["opinion@thetriangle.org", "lena.luciano@thetriangle.org"],
-    photo: responsive("2026/04/LenaLuciano_byKaseyShamis_Scaled.jpg"),
+    emails: ["opinion@thetriangle.org", "michael.davis@thetriangle.org"],
+    photo: responsive("2026/04/MichaelDavis_byKaseyShamis_Scaled.jpg"),
   },
   {
     name: "Elliott Ruvalcaba",
@@ -281,10 +281,10 @@ export const STAFF: StaffMember[] = [
     photo: delta("2026/12/elliottruvalcaba-byroccofonseca-0a7c9cfb8d33476240fa1c7f03bbeddc.jpg", 4608, 3464),
   },
   {
-    name: "Michael Davis",
+    name: "Sachin Avutu",
     role: "Co-Chief IT Director",
-    emails: ["support@thetriangle.org", "michael.davis@thetriangle.org"],
-    photo: responsive("2026/04/MichaelDavis_byKaseyShamis_Scaled.jpg"),
+    emails: ["support@thetriangle.org", "sachin.avutu@thetriangle.org"],
+    photo: null,
   },
   {
     name: "Steve Huynh",
