@@ -104,6 +104,24 @@ export function isWin(rows: Row[], targetInput: string): boolean {
   return rows.some((row) => row.submitted && normalizeWord(row.guess) === target);
 }
 
+// The share text's grid of colored squares. Rows come in board order
+// (shortest first); `inGuessOrder` re-sorts them by when they were played,
+// so the shared result shows the order the player actually guessed in.
+export interface ShareRow {
+  submitted: boolean;
+  // 0 for the first guess played, 1 for the second, and so on.
+  order: number;
+  evaluation: Pick<TileResult, "status">[];
+}
+
+const SHARE_SQUARE: Record<TileStatus, string> = { exact: "🟩", present: "🟨", absent: "⬜" };
+
+export function shareGrid(rows: ShareRow[], inGuessOrder: boolean): string {
+  const played = rows.filter((row) => row.submitted);
+  if (inGuessOrder) played.sort((a, b) => a.order - b.order);
+  return played.map((row) => row.evaluation.map((tile) => SHARE_SQUARE[tile.status]).join("")).join("\n");
+}
+
 // Puzzles roll over at midnight in Philadelphia, wherever the reader is.
 const DAILY_TZ = "America/New_York";
 

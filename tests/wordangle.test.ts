@@ -10,6 +10,7 @@ import {
   dailyDate,
   typeLetter,
   eraseLetter,
+  shareGrid,
 } from '../src/utils/wordangle/game.ts';
 
 test('short guesses compare against the full target', () => {
@@ -150,4 +151,23 @@ test('backspace at the start changes nothing', () => {
 test('backspace after typing over a letter undoes the typed letter, not the next one', () => {
   // Click tile 0 of SHAME, type B (caret lands on H), then backspace.
   assert.deepEqual(eraseLetter(['b', 'h', 'a', 'm', 'e'], 1, false), { letters: ['', 'h', 'a', 'm', 'e'], caret: 0 });
+});
+
+// Board order (1, 2, 3, 4 letters); played 3rd, skipped, 1st, 2nd.
+const shareRows = () => [
+  { submitted: true, order: 2, evaluation: evaluateGuess('d', 'drexel') },
+  { submitted: false, order: -1, evaluation: [] },
+  { submitted: true, order: 0, evaluation: evaluateGuess('lex', 'drexel') },
+  { submitted: true, order: 1, evaluation: evaluateGuess('drew', 'drexel') },
+];
+
+test('share grid lists played rows shortest first by default', () => {
+  assert.equal(shareGrid(shareRows(), false), '🟩\n🟨🟨🟨\n🟩🟩🟩⬜');
+});
+
+test('share grid can list rows in the order they were guessed', () => {
+  const rows = shareRows();
+  assert.equal(shareGrid(rows, true), '🟨🟨🟨\n🟩🟩🟩⬜\n🟩');
+  // The board's own row order is left alone.
+  assert.deepEqual(rows.map((r) => r.order), [2, -1, 0, 1]);
 });
