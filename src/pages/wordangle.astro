@@ -123,6 +123,13 @@ const dialogClass =
         <p data-wordangle="result-summary" class="font-playfair text-[18px]"></p>
         <p data-wordangle="result-detail" class="font-libre text-[12px] uppercase tracking-[0.06em] text-gray-500"></p>
         <p data-wordangle="result-note" class="italic text-triangleBlue min-h-[1.4em]" role="status" aria-live="polite"></p>
+        <p class="flex justify-end mb-[8px]">
+          <label class="tr-switch">
+            <span>Share in guess order</span>
+            <input data-wordangle="share-guess-order" type="checkbox" class="sr-only" />
+            <span class="tr-switch-track" aria-hidden="true"></span>
+          </label>
+        </p>
         <p class="flex justify-end gap-2">
           <button data-wordangle="share" type="button" class={buttonClass} autofocus>Share result</button>
           <button value="close" class={buttonClass}>Close</button>
