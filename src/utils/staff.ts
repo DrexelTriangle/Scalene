@@ -233,22 +233,16 @@ export const STAFF: StaffMember[] = [
     photo: responsive("2026/04/CocoLi_byKaseyShamis_Scaled.jpg"),
   },
   {
-    name: "Ava Buckingham",
+    name: "Ryan Legg",
     role: "Co-Chief Sports Editor",
-    emails: ["sports@thetriangle.org", "ava.buckingham@thetriangle.org"],
-    photo: responsive("2026/04/AvaBuckingham_byKaseyShamis_Scaled.jpg"),
+    emails: ["sports@thetriangle.org", "ryan.legg@thetriangle.org"],
+    photo: delta("2026/12/ryanlegg-byroccofonseca-c95fa8539d5721bc463cc3033605d4e8.jpg", 4608, 3464),
   },
   {
     name: "Janine Gin",
     role: "Co-Chief Sports Editor",
     emails: ["sports@thetriangle.org", "janine.gin@thetriangle.org"],
     photo: responsive("2026/04/JanineGin_byKaseyShamis_Scaled.jpg"),
-  },
-  {
-    name: "Ryan Legg",
-    role: "Sports Editor",
-    emails: ["sports@thetriangle.org", "ryan.legg@thetriangle.org"],
-    photo: delta("2026/12/ryanlegg-byroccofonseca-c95fa8539d5721bc463cc3033605d4e8.jpg", 4608, 3464),
   },
   {
     name: "Rocco Fonseca",
