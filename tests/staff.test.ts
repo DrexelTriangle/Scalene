@@ -133,9 +133,15 @@ test('staff roster invariants', () => {
     for (const email of m.emails) {
       assert.match(email, /^[a-z.-]+@thetriangle\.org$/, `${m.name}: ${email}`);
     }
-    assert.ok(m.photo, `${m.name} has a photo`);
+    if (!m.photo) continue;
     assert.match(m.photo.path, /^\d{4}\/\d{2}\/[^/]+\.jpg$/, `${m.name}: ${m.photo.path}`);
   }
+  // Only these people show the default portrait on purpose; anyone else
+  // losing their photo is a mistake.
+  assert.deepEqual(
+    STAFF.filter((m) => !m.photo).map((m) => m.name),
+    ['Sachin Avutu'],
+  );
 });
 
 test('only Joshua and the Delta uploads skip WordPress derivatives', () => {
@@ -146,10 +152,11 @@ test('only Joshua and the Delta uploads skip WordPress derivatives', () => {
       ['Joshua Fendyke', 'original'],
       ['Ryan Legg', 'delta'],
       ['Elliott Ruvalcaba', 'delta'],
+      ['Sachin Avutu', undefined],
       ['Lia Lora', 'delta'],
     ],
   );
-  assert.equal(kinds.filter(([, kind]) => kind === 'responsive').length, 21);
+  assert.equal(kinds.filter(([, kind]) => kind === 'responsive').length, 20);
 });
 
 test('Joshua is the live original with no srcset or sizes', () => {
