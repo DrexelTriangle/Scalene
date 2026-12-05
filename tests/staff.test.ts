@@ -5,7 +5,10 @@ import {
   EAGER_PORTRAITS,
   PORTRAIT_SIZES,
   STAFF,
+  coverSizes,
+  delta,
   original,
+  portraitVariant,
   portraitAttrs,
   portraitDerivative,
   responsive,
@@ -68,6 +71,31 @@ test('an original-only portrait is served as-is at its intrinsic size', () => {
   });
 });
 
+test('a Delta upload is served from the sidecar webp renditions', () => {
+  const attrs = portraitAttrs(member(delta('2026/12/lia-abc123.jpg', 6000, 4000)), EAGER_PORTRAITS);
+  assert.deepEqual(candidates(attrs.srcset ?? ''), [
+    ['/proxy/wp-content/variants/webp-q80-v1/2026/12/lia-abc123.jpg.480w.webp', 480],
+    ['/proxy/wp-content/variants/webp-q80-v1/2026/12/lia-abc123.jpg.960w.webp', 960],
+  ]);
+  assert.equal(attrs.src, portraitVariant('2026/12/lia-abc123.jpg', 480));
+  assert.deepEqual([attrs.width, attrs.height], [480, 320]);
+  assert.equal(attrs.sizes, coverSizes(6000, 4000));
+  assert.equal(attrs.alt, 'Portrait of Test Person');
+  assert.equal(attrs.loading, 'lazy');
+});
+
+test('cover sizes widen a landscape crop and leave portraits alone', () => {
+  assert.equal(coverSizes(4, 5), PORTRAIT_SIZES);
+  assert.equal(coverSizes(1, 1), PORTRAIT_SIZES);
+  const parts = coverSizes(6000, 4000).split(', ');
+  assert.deepEqual(parts, [
+    '(min-width: 1280px) 332px',
+    '(min-width: 1024px) 242px',
+    '(min-width: 640px) calc(1.5 * (30vw - 18px))',
+    'calc(1.5 * (45vw - 16px))',
+  ]);
+});
+
 test('no photo falls back to the default portrait with no srcset', () => {
   const attrs = portraitAttrs(member(null), 0);
   assert.equal(attrs.src, DEFAULT_PORTRAIT_SRC);
@@ -110,13 +138,18 @@ test('staff roster invariants', () => {
   }
 });
 
-test('everyone but Joshua gets responsive derivatives', () => {
+test('only Joshua and the Delta uploads skip WordPress derivatives', () => {
   const kinds = STAFF.map((m) => [m.name, m.photo?.kind]);
   assert.deepEqual(
     kinds.filter(([, kind]) => kind !== 'responsive'),
-    [['Joshua Fendyke', 'original']],
+    [
+      ['Joshua Fendyke', 'original'],
+      ['Ryan Legg', 'delta'],
+      ['Elliott Ruvalcaba', 'delta'],
+      ['Lia Lora', 'delta'],
+    ],
   );
-  assert.equal(kinds.filter(([, kind]) => kind === 'responsive').length, 24);
+  assert.equal(kinds.filter(([, kind]) => kind === 'responsive').length, 21);
 });
 
 test('Joshua is the live original with no srcset or sizes', () => {
