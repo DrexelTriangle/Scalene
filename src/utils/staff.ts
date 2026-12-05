@@ -30,15 +30,50 @@ export const PORTRAIT_SIZES = [
 // One full row at lg+ (5 columns). Everything after it starts below the fold.
 export const EAGER_PORTRAITS = 5;
 
+// The renditions Delta's imaging sidecar writes for every upload, named
+// wp-content/variants/<VARIANT_PROFILE>/<upload path>.<width>w.webp. 960w covers
+// the widest card at 3x DPR even after a landscape original is cropped square.
+const VARIANTS = "/proxy/wp-content/variants/webp-q80-v1";
+export const VARIANT_WIDTHS = [480, 960] as const;
+
 // Paths are relative to wp-content/uploads. Never point one at a file that is
 // not served through /proxy.
 export type Portrait =
   // Both PORTRAIT_WIDTHS sub-sizes exist next to the original.
   | { kind: "responsive"; path: string }
+  // Uploaded through Delta: served from the sidecar's webp renditions. The
+  // original's size gives the aspect ratio of the renditions.
+  | { kind: "delta"; path: string; width: number; height: number }
   // Only the original exists; served as-is at its intrinsic size.
   | { kind: "original"; path: string; width: number; height: number };
 
 export const responsive = (path: string): Portrait => ({ kind: "responsive", path });
+
+export const delta = (path: string, width: number, height: number): Portrait => ({
+  kind: "delta",
+  path,
+  width,
+  height,
+});
+
+// "2026/12/foo.jpg", 480 -> "/proxy/wp-content/variants/webp-q80-v1/2026/12/foo.jpg.480w.webp"
+export const portraitVariant = (photo: string, width: number): string =>
+  `${VARIANTS}/${photo}.${width}w.webp`;
+
+// The card crops to a square with object-fit: cover, so a landscape image is
+// drawn wider than the card by its aspect ratio. `sizes` describes the drawn
+// width, or the browser picks a rendition too small for the crop.
+export const coverSizes = (width: number, height: number): string => {
+  const ratio = width / height;
+  if (ratio <= 1) return PORTRAIT_SIZES;
+  const scale = Number(ratio.toFixed(3));
+  return [
+    `(min-width: 1280px) ${Math.ceil(221 * scale)}px`,
+    `(min-width: 1024px) ${Math.ceil(161 * scale)}px`,
+    `(min-width: 640px) calc(${scale} * (30vw - 18px))`,
+    `calc(${scale} * (45vw - 16px))`,
+  ].join(", ");
+};
 
 export const original = (path: string, width: number, height: number): Portrait => ({
   kind: "original",
@@ -95,6 +130,20 @@ export const portraitAttrs = (member: StaffMember, index: number): PortraitAttrs
       src: `${UPLOADS}/${photo.path}`,
       width: photo.width,
       height: photo.height,
+      alt,
+      loading,
+      decoding: "async",
+    };
+  }
+  if (photo.kind === "delta") {
+    const [smallest] = VARIANT_WIDTHS;
+    const scaledHeight = (w: number) => Math.round((w * photo.height) / photo.width);
+    return {
+      src: portraitVariant(photo.path, smallest),
+      srcset: VARIANT_WIDTHS.map((w) => `${portraitVariant(photo.path, w)} ${w}w`).join(", "),
+      sizes: coverSizes(photo.width, photo.height),
+      width: smallest,
+      height: scaledHeight(smallest),
       alt,
       loading,
       decoding: "async",
@@ -196,6 +245,12 @@ export const STAFF: StaffMember[] = [
     photo: responsive("2026/04/JanineGin_byKaseyShamis_Scaled.jpg"),
   },
   {
+    name: "Ryan Legg",
+    role: "Sports Editor",
+    emails: ["sports@thetriangle.org", "ryan.legg@thetriangle.org"],
+    photo: delta("2026/12/ryanlegg-byroccofonseca-c95fa8539d5721bc463cc3033605d4e8.jpg", 4608, 3464),
+  },
+  {
     name: "Rocco Fonseca",
     role: "Co-Chief Photo Editor",
     emails: ["photos@thetriangle.org", "rocco.fonseca@thetriangle.org"],
@@ -229,7 +284,7 @@ export const STAFF: StaffMember[] = [
     name: "Elliott Ruvalcaba",
     role: "Co-Chief Opinion Editor",
     emails: ["opinion@thetriangle.org", "elliott.ruvalcaba@thetriangle.org"],
-    photo: responsive("2026/04/ElliotRuvalcaba_byKaseyShamis_Scaled.jpg"),
+    photo: delta("2026/12/elliottruvalcaba-byroccofonseca-0a7c9cfb8d33476240fa1c7f03bbeddc.jpg", 4608, 3464),
   },
   {
     name: "Michael Davis",
@@ -266,5 +321,11 @@ export const STAFF: StaffMember[] = [
     role: "General Edboard Member",
     emails: ["edboard@thetriangle.org", "tegan.doherty@thetriangle.org"],
     photo: responsive("2026/04/TeganDoherty_byKaseyShamis_Scaled.jpg"),
+  },
+  {
+    name: "Lia Lora",
+    role: "General Edboard Member",
+    emails: ["edboard@thetriangle.org", "lia.lora@thetriangle.org"],
+    photo: delta("2026/12/lialora-byroccofonseca-8dfc32b8ec4d38166ffb59fa999c5b79.jpg", 4608, 3464),
   },
 ];
