@@ -124,7 +124,7 @@ test('sizes covers every breakpoint and ends with an unconditional width', () =>
 });
 
 test('staff roster invariants', () => {
-  assert.equal(STAFF.length, 26);
+  assert.equal(STAFF.length, 25);
   assert.equal(new Set(STAFF.map((m) => m.name)).size, STAFF.length);
   const personal = STAFF.map((m) => m.emails[1]);
   assert.equal(new Set(personal).size, STAFF.length);
@@ -149,7 +149,7 @@ test('only Joshua and the Delta uploads skip WordPress derivatives', () => {
       ['Lia Lora', 'delta'],
     ],
   );
-  assert.equal(kinds.filter(([, kind]) => kind === 'responsive').length, 22);
+  assert.equal(kinds.filter(([, kind]) => kind === 'responsive').length, 21);
 });
 
 test('Joshua is the live original with no srcset or sizes', () => {

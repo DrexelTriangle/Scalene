@@ -257,10 +257,10 @@ export const STAFF: StaffMember[] = [
     photo: responsive("2026/04/NavneethNalajala_byKaseyShamis.jpg"),
   },
   {
-    name: "Audrey Scott",
+    name: "Tegan Doherty",
     role: "Co-Chief A&E Editor",
-    emails: ["entertainment@thetriangle.org", "audrey.scott@thetriangle.org"],
-    photo: responsive("2026/04/AudreyScott_byKaseyShamis_Scaled.jpg"),
+    emails: ["entertainment@thetriangle.org", "tegan.doherty@thetriangle.org"],
+    photo: responsive("2026/04/TeganDoherty_byKaseyShamis_Scaled.jpg"),
   },
   {
     name: "Bobby Saunders",
@@ -309,12 +309,6 @@ export const STAFF: StaffMember[] = [
     role: "General Edboard Member",
     emails: ["edboard@thetriangle.org", "lucas.tusinean@thetriangle.org"],
     photo: responsive("2025/10/LucasTusinean_byKaseyShamis.jpg"),
-  },
-  {
-    name: "Tegan Doherty",
-    role: "General Edboard Member",
-    emails: ["edboard@thetriangle.org", "tegan.doherty@thetriangle.org"],
-    photo: responsive("2026/04/TeganDoherty_byKaseyShamis_Scaled.jpg"),
   },
   {
     name: "Lia Lora",
