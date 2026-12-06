@@ -10,6 +10,7 @@ import {
   isWin,
   dailyDate,
   chooseRandomTarget,
+  shareGrid,
   typeLetter,
   eraseLetter,
   type Dictionaries,
@@ -28,6 +29,8 @@ interface GameRow extends Row {
   // True when a click or arrow key put the caret here, so backspace clears
   // the tile under it rather than the one before it.
   caretPlaced: boolean;
+  // Which guess this row was (0 = first played); -1 until submitted.
+  order: number;
 }
 
 interface WordLists {
@@ -43,6 +46,8 @@ const HELP_SEEN_KEY = "wordangle-help-seen";
 // "triangle" centres the rows into a pyramid; anything else is the left-aligned board.
 const LAYOUT_KEY = "wordangle-layout";
 const SHARE_URL = "thetriangle.org/wordangle";
+// "guess" shares the rows in the order they were played; anything else keeps board order.
+const SHARE_ORDER_KEY = "wordangle-share-order";
 
 // Module scope outlives ClientRouter navigations, so coming back to the page
 // reuses the lists already downloaded instead of fetching ~250 KB again.
@@ -130,6 +135,23 @@ function writeTriangleLayout(on: boolean) {
   }
 }
 
+function readShareGuessOrder(): boolean {
+  try {
+    return localStorage.getItem(SHARE_ORDER_KEY) === "guess";
+  } catch {
+    return false;
+  }
+}
+
+function writeShareGuessOrder(on: boolean) {
+  try {
+    if (on) localStorage.setItem(SHARE_ORDER_KEY, "guess");
+    else localStorage.removeItem(SHARE_ORDER_KEY);
+  } catch {
+    // Blocked storage: the choice still applies for this page view.
+  }
+}
+
 function part<T extends HTMLElement>(root: HTMLElement, name: string): T {
   const el = root.querySelector<T>(`[data-wordangle="${name}"]`);
   if (!el) throw new Error(`Wordangle markup is missing [data-wordangle="${name}"]`);
@@ -146,6 +168,7 @@ export function mountWordangle(root: HTMLElement, signal: AbortSignal) {
     score: part(root, "score"),
     message: part(root, "message"),
     share: part<HTMLButtonElement>(root, "share"),
+    shareGuessOrder: part<HTMLInputElement>(root, "share-guess-order"),
     result: part<HTMLButtonElement>(root, "result"),
     modeDaily: part<HTMLButtonElement>(root, "mode-daily"),
     modeRandom: part<HTMLButtonElement>(root, "mode-random"),
@@ -171,6 +194,12 @@ export function mountWordangle(root: HTMLElement, signal: AbortSignal) {
     writeTriangleLayout(els.triangleMode.checked);
   });
 
+  els.shareGuessOrder.checked = readShareGuessOrder();
+  els.shareGuessOrder.addEventListener("change", () => {
+    writeShareGuessOrder(els.shareGuessOrder.checked);
+    els.resultNote.textContent = ""; // an earlier "copied" note no longer matches
+  });
+
   const newRows = (): GameRow[] =>
     ROW_LENGTHS.map((length) => ({
       length,
@@ -180,6 +209,7 @@ export function mountWordangle(root: HTMLElement, signal: AbortSignal) {
       letters: Array.from({ length }, () => ""),
       caret: 0,
       caretPlaced: false,
+      order: -1,
     }));
 
   const newGame = () => ({
@@ -517,6 +547,7 @@ export function mountWordangle(root: HTMLElement, signal: AbortSignal) {
     }
 
     row.evaluation = evaluateGuess(row.guess, state.target);
+    row.order = state.rows.filter((other) => other.submitted).length;
     row.submitted = true;
     state.score += row.length;
     state.keyboard = mergeKeyboardStatuses(state.keyboard, row.evaluation, row.guess);
@@ -588,14 +619,7 @@ export function mountWordangle(root: HTMLElement, signal: AbortSignal) {
     if (!state.gameOver) return;
     const puzzleId = state.randomGame ? "Wordangle (random)" : `Wordangle #${state.puzzleNumber}`;
     const score = state.won ? `${state.score} letters` : "Loss";
-    const grid = state.rows
-      .filter((row) => row.submitted)
-      .map((row) =>
-        row.evaluation
-          .map((item) => (item.status === "exact" ? "🟩" : item.status === "present" ? "🟨" : "⬜"))
-          .join(""),
-      )
-      .join("\n");
+    const grid = shareGrid(state.rows, els.shareGuessOrder.checked);
     const text = `${puzzleId}\nScore: ${score}\n\n${grid}\n\n${SHARE_URL}`;
 
     try {
