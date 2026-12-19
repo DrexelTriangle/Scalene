@@ -15,7 +15,7 @@ import Banner from "../components/Banner.astro";
 import HeroBackgroundPreload from "../components/HeroBackgroundPreload.astro";
 // What changes here without a CMS write is a server island, fetched after the
 // page: ads and the exhibit spotlight turn over by date, the poll by vote. The
-// page itself is cached for a day and purged by tag on every write (below).
+// page itself is cached for a week and purged by tag on every write (below).
 // These import names are the islands' URLs -- never rename them.
 import HomeBannerAdIsland from "../components/islands/HomeBannerAdIsland.astro";
 import { activeAds } from "../utils/ads";
@@ -50,7 +50,8 @@ const bannerClass =
 const bannerReserve = activeAds("homepage-banner").find((ad) => ad.width && ad.height);
 
 // The homepage is the most visited page, so it is served from Cloudflare's
-// cache for up to a day: a cached copy is the fastest first load there is.
+// cache for up to a week: a cached copy is the fastest first load there is, and
+// the only one there is when the origin is down.
 //
 // It stays current because every CMS write that changes it -- a publish, a
 // pin, the breaking banner, the carousel, developing stories -- purges the
@@ -58,13 +59,13 @@ const bannerReserve = activeAds("homepage-banner").find((ad) => ad.width && ad.h
 // not evict HTML on this zone). What changes with no write is an island (see
 // the imports), and the header's date and weather load after the page too.
 // Anything new here that changes on its own must be an island as well, or it
-// will be up to a day stale.
+// will be up to a week stale.
 //
 // Browsers keep it a minute: a purge cannot reach a reader's own cache.
 // Cloudflare strips Cache-Tag before the response leaves the edge.
 Astro.response.headers.set(
   "Cache-Control",
-  "public, max-age=60, s-maxage=86400, stale-while-revalidate=300",
+  "public, max-age=60, s-maxage=604800, stale-while-revalidate=300",
 );
 Astro.response.headers.set("Cache-Tag", "homepage");
 ---
@@ -82,8 +83,21 @@ Astro.response.headers.set("Cache-Tag", "homepage");
      <HomeBannerAdIsland server:defer class={bannerClass}>
        {/* Holds the banner's space until the island lands, so the news lead
            below does not jump (layout shift on the most visited page). */}
-       {bannerReserve && <div slot="fallback" class={bannerClass} aria-hidden="true"><div style={`aspect-ratio: ${bannerReserve.width} / ${bannerReserve.height}`}></div></div>}
+       {bannerReserve && <div slot="fallback" class={bannerClass} aria-hidden="true" data-banner-reserve={bannerReserve.end}><div style={`aspect-ratio: ${bannerReserve.width} / ${bannerReserve.height}`}></div></div>}
      </HomeBannerAdIsland>
+     {/* Gives the space back when no banner is coming: at once if the campaign
+         ended while this copy sat in the cache, and after a few seconds if the
+         island never answered, as when the origin is down. Once the island
+         lands the reserve is already gone and this does nothing. */}
+     {bannerReserve && <script is:inline>
+       document.querySelectorAll("[data-banner-reserve]").forEach((el) => {
+         const today = new Intl.DateTimeFormat("en-CA", {
+           timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+         }).format(new Date());
+         if (today > el.dataset.bannerReserve) el.remove();
+         else setTimeout(() => el.remove(), 8000);
+       });
+     </script>}
 
     <!-- The news lead is above the fold and the measured LCP element: PageSpeed's
          desktop run on 2026-10-13 picked this lead image (575x432) even with the

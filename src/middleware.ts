@@ -1,8 +1,10 @@
 import type { APIContext, MiddlewareHandler, MiddlewareNext } from "astro";
 import { LEGACY_ARTICLE_SLUGS } from "./utils/legacySlugs";
 import { LEGACY_SECTION_SLUGS } from "./utils/legacySections";
+import { cms } from "./utils/cmsClient";
 import { getArticle } from "./utils/db";
 import { withCmsServerTiming } from "./utils/cmsTiming";
+import { ORIGIN_HEALTH_PATH, originHealthResponse } from "./utils/originHealth";
 
 // The WordPress archive and the CMS disagree on a handful of URLs, so addresses
 // Google already indexed would 404 after the cutover. A 301 hands the
@@ -89,6 +91,10 @@ export const onRequest: MiddlewareHandler = (context, next) =>
 
 const route = async (context: APIContext, next: MiddlewareNext): Promise<Response> => {
   const { pathname } = context.url;
+
+  if (pathname === ORIGIN_HEALTH_PATH) {
+    return originHealthResponse(() => cms.getJson({ endpoint: "health", path: ["health", "db"] }));
+  }
 
   // /feed is itself a real route and must not be folded into itself.
   const last = pathname.split("/").filter(Boolean).at(-1)?.toLowerCase();

@@ -7,7 +7,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
 import Section from "../components/Sections/Section.astro";
 import Social from "../components/Social.astro";
-import Poll from "../components/Polls.astro";
+// The import name is the island's URL -- never rename it.
+import PollIsland from "../components/islands/PollIsland.astro";
 import "../styles/global.css";
 import { getSectionArticles, getSubsectionArticles } from "../utils/db";
 import { getSlugKind } from "../utils/taxonomyStore";
@@ -64,14 +65,16 @@ let hasMore = posts.pagination.has_more;
 // renders as nothing exactly as it did before.
 const subsectionLinks: Subsection[] = posts.subsections ?? [];
 
-// A section listing changes only when something publishes into it. Five
-// minutes is enough to keep new articles off every page view but short enough
-// that the edge shows a new article within minutes without a purge.
-Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=300");
+// Cloudflare keeps a listing for a week, so it is still there to serve when the
+// origin is not. It stays current because the CMS purges it on every write that
+// changes it: an article filed here, a taxonomy edit, the footer (triangle-cms
+// internal/handlers/cdn_purge.go). Anything here that changes with no such write
+// must be a server island, as the weather and the poll are.
+Astro.response.headers.set("Cache-Control", "public, max-age=60, s-maxage=604800");
 ---
 
 <BaseLayout title={sectionName + " - The Triangle"}>
-    <Header />
+    <Header deferWeather />
     <h1
         class="mt-2 xl:max-w-[1200px] lg:max-w-[900px] max-w-[90%] mx-[auto] font-playfair text-[36px]"
     >
@@ -112,7 +115,7 @@ Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=300")
                 >
                     <SubscribeLink/>
                     {/* <MostRead/> */}
-                    <Poll />
+                    <PollIsland server:defer />
                     <Social />
                 </div>
             </div>
