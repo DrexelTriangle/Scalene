@@ -65,9 +65,35 @@ for (const section of SECTIONS) {
     const res = await page.goto(`/${section}`);
     expect(res?.status()).toBe(200);
     expect((await articleLinks(page)).length).toBeGreaterThanOrEqual(5);
+    // Cached for a week, so what changes without a CMS write must not be in it.
+    expect(res?.headers()['cache-control']).toBe('public, max-age=60, s-maxage=604800');
+    const cached = (await res?.text()) ?? '';
+    expect(cached).not.toContain('data-poll-root');
+    expect(cached).not.toContain('id="temp"');
+    await expect(page.locator('[data-poll-root]')).toHaveAttribute('data-bound', '1');
     expect(errors).toEqual([]);
   });
 }
+
+test('the origin health check answers with its marker and is never cached', async ({ request }) => {
+  const res = await request.get('/__origin-health');
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toBe('triangle-origin-ok');
+  expect(res.headers()['cache-control']).toBe('no-store');
+});
+
+// What a reader gets from the edge cache during an outage: the page, with every
+// island request failing. It must still read as a complete page.
+test('a cached page still renders when its islands fail', async ({ page }) => {
+  await page.route('**/_server-islands/**', (route) => route.fulfill({ status: 530, body: 'origin down' }));
+  for (const path of ['/', '/news']) {
+    const res = await page.goto(path);
+    expect(res?.status()).toBe(200);
+    expect((await articleLinks(page)).length).toBeGreaterThanOrEqual(5);
+    await expect(page.locator('[data-poll-root]')).toHaveCount(0);
+    await expect(page.locator('[data-banner-reserve]')).toHaveCount(0, { timeout: 10_000 });
+  }
+});
 
 test('article page renders title, byline and body', async ({ page }) => {
   await page.goto('/news');
@@ -147,7 +173,7 @@ test('editor preview renders the article exactly as the live page does', async (
   expect(missing?.status()).toBe(404);
 });
 
-// The homepage is cached at the edge for a day and purged by its Cache-Tag on
+// The homepage is cached at the edge for a week and purged by its Cache-Tag on
 // every CMS write; what changes without a write loads as islands after it.
 test('homepage is long-cached and tagged, and loads its changing parts as islands', async ({ page }) => {
   const islands: { name: string; status: number; cacheControl: string }[] = [];
@@ -164,7 +190,7 @@ test('homepage is long-cached and tagged, and loads its changing parts as island
 
   const res = await page.goto('/');
   expect(res?.status()).toBe(200);
-  expect(res?.headers()['cache-control']).toBe('public, max-age=60, s-maxage=86400, stale-while-revalidate=300');
+  expect(res?.headers()['cache-control']).toBe('public, max-age=60, s-maxage=604800, stale-while-revalidate=300');
   expect(res?.headers()['cache-tag']).toBe('homepage');
 
   await expect(page.locator('[data-poll-root]')).toHaveAttribute('data-bound', '1');

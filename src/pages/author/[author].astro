@@ -7,7 +7,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Header from '../../components/Header.astro';
 import Section from '../../components/Sections/Section.astro';
 import Social from '../../components/Social.astro';
-import Poll from '../../components/Polls.astro';
+// The import name is the island's URL -- never rename it.
+import PollIsland from '../../components/islands/PollIsland.astro';
 import '../../styles/global.css';
 import { getAuthorArticles } from '../../utils/db';
 import { getSlugKind } from '../../utils/taxonomyStore';
@@ -53,12 +54,12 @@ if (!authorData) {
 const hasMore = authorData.pagination.has_more;
 const name = authorData.author?.display_name
 
-// An author's article list changes only when they publish. Five minutes keeps
-// it reasonably fresh at the edge without a purge.
-Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=300");
+// A week at the edge, kept current by the CMS purging this page on every byline
+// or article change. See [sectionSlug].astro for the reasoning and the rule.
+Astro.response.headers.set("Cache-Control", "public, max-age=60, s-maxage=604800");
 ---
 <BaseLayout title={name + " - The Triangle"}>
-    <Header/>
+    <Header deferWeather/>
     <h1 class="mt-2 xl:max-w-[1200px] lg:max-w-[900px] max-w-[90%] mx-[auto] font-playfair text-[36px]">Articles by {name}</h1>
     <Section articles={authorData?.articles?.slice(0, 9)} style="5-3-4" priority/>
     <Section articles={authorData?.articles?.slice(9, 13)} style="row"/>
@@ -68,7 +69,7 @@ Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=300")
             <Scroll hasMore={hasMore} sectionSlug={authorData?.author?.slug} url="/api/authors/"/>
         </div>
         <div id="main-right" class="hidden sm:block main-side [&>*:not(:first-child)]:border-t-[1px] [&>*:not(:first-child)]:border-solid [&>*:not(:first-child)]:border-triangleBlue">
-            <Poll />
+            <PollIsland server:defer />
             <Social />
         </div>
     </div>}
