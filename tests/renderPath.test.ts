@@ -554,6 +554,19 @@ test('the preload targets the URL the CSS background fetches, and only the homep
   }
 });
 
+// --- Snapshot source marker --------------------------------------------------
+
+test('all document layouts identify live origin HTML for the snapshot publisher', async () => {
+  const marker = /<meta name="triangle-serving-mode" content="origin"\s*\/?>/;
+  for (const layout of ['src/layouts/BaseLayout.astro', 'src/layouts/ArticleLayout.astro']) {
+    assert.match(read(layout), marker, layout);
+  }
+  for (const document of walk('public').filter((path) => path.endsWith('.html'))) {
+    assert.match(read(document), marker, document);
+  }
+  assert.match(await renderHomepage([]), marker);
+});
+
 // --- Guard: analytics and ads are untouched ---------------------------------
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
