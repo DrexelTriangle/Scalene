@@ -1,8 +1,8 @@
 ---
   // deferWeather: render the weather as a server island even on a
-  // server-rendered page. Article pages and the homepage set it because
-  // Cloudflare caches them (30 days and a day), and an inline reading would be
-  // that old.
+  // server-rendered page. Every page Cloudflare caches for long sets it
+  // (articles for 30 days; home, sections and authors for a week), because an
+  // inline reading would be that old.
   const {home, deferWeather = false} = Astro.props
 import GamesLink from "./GamesLink.astro"
 import Icon from "./Icon.astro"
@@ -45,8 +45,8 @@ import SideMenu from "./SideMenu.astro"
 {home && 
 <div class="flex justify-center lg:justify-between pt-[5px] pb-[5px] sm:pb-[0px] sm:pt-[24px] font-roboto-slab text-[13px] xl:max-w-[1200px] lg:max-w-[900px] max-w-[90%] mx-auto">
   <div class="hidden lg:flex flex-col w-[190px]">
-    {/* Written by the browser: the homepage is cached for up to a day, so a
-        date rendered on the server would be yesterday's by morning. Inline,
+    {/* Written by the browser: the homepage is cached for up to a week, so
+        a date rendered on the server would soon be wrong. Inline,
         so ClientRouter re-runs it on every navigation back to the homepage. */}
     <span data-today class="min-h-[1lh]"></span>
     <script is:inline>

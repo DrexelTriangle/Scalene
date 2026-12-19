@@ -1,0 +1,50 @@
+name: Warm cache
+
+# Requests every public page nightly, and every image weekly, so Cloudflare has a
+# copy to serve when the origin is down. See scripts/warm-cache.mjs.
+#
+# Scheduled runs are off until the repository variable CACHE_WARM_ENABLED is
+# "true". Turn on Smart Tiered Cache first: without it a run warms one location.
+on:
+  schedule:
+    - cron: "17 8 * * 1-6" # 03:17 Eastern (04:17 in summer)
+    - cron: "17 8 * * 0" # Sundays, with images
+  workflow_dispatch:
+    inputs:
+      images:
+        description: Also request every image
+        type: boolean
+        default: false
+
+# It only reads the public site; it needs no secrets.
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-cache
+  cancel-in-progress: false
+
+jobs:
+  warm:
+    if: github.event_name == 'workflow_dispatch' || vars.CACHE_WARM_ENABLED == 'true'
+    # GitHub-hosted, so it reaches Cloudflare from outside campus like a reader.
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Warm
+        env:
+          IMAGES: ${{ inputs.images || github.event.schedule == '17 8 * * 0' }}
+        run: |
+          if [ "$IMAGES" = "true" ]; then
+            node scripts/warm-cache.mjs --images
+          else
+            node scripts/warm-cache.mjs
+          fi
