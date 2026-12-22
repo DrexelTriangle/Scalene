@@ -5,6 +5,7 @@
 // drive it with a fake fetch and clock.
 
 import { createCachedResource } from './cachedResource.ts';
+import { DEFAULT_CMS_TIMEOUT_MS } from './cmsFetch.ts';
 
 export const SITE_TITLE_TTL_MS = 5 * 60 * 1000;
 const ERROR_BACKOFF_MS = 30 * 1000;
@@ -30,6 +31,7 @@ export function createSiteTitleStore(options: SiteTitleStoreOptions) {
       const response = await options.fetch(options.url, {
         method: 'GET',
         headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(DEFAULT_CMS_TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`site settings returned ${response.status}`);
       const payload = (await response.json()) as { site_title?: unknown };

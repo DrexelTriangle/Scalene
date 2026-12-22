@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { createSiteTitleStore, SITE_TITLE_TTL_MS } from '../src/utils/siteTitleStore.ts';
 import {
   createPollWidgetStore,
@@ -10,6 +13,25 @@ import {
 
 const BASE = 'https://cms.test/v1';
 const SECOND = 1000;
+
+test('a CMS that accepts the connection and never answers does not hold the page', async () => {
+  const silent = createServer(() => {}).listen(0, '127.0.0.1');
+  await once(silent, 'listening');
+  try {
+    const url = `http://127.0.0.1:${(silent.address() as AddressInfo).port}`;
+    const started = Date.now();
+    const [title, poll] = await Promise.all([
+      createSiteTitleStore({ url, fetch }).get(),
+      createPollWidgetStore({ baseUrl: url, fetch }).load(),
+    ]);
+    assert.equal(title, 'The Triangle');
+    assert.deepEqual(poll, { options: [], title: '', counts: {} });
+    assert.ok(Date.now() - started < 10 * SECOND);
+  } finally {
+    silent.closeAllConnections();
+    silent.close();
+  }
+});
 
 type Route = () => Response | Promise<Response>;
 

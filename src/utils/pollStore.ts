@@ -31,7 +31,7 @@ export type ArchivedPoll = {
 
 async function fetchCms(url: string, init: RequestInit): Promise<Response | null> {
   try {
-    const response = await fetch(url, init);
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) });
     return response.ok ? response : null;
   } catch {
     return null;
@@ -181,7 +181,8 @@ export async function incrementPollCount(option: string, clientAddress?: string)
         ...(clientAddress ? { 'X-Forwarded-For': clientAddress } : {})
       },
       body: JSON.stringify({ option: trimmedOption }),
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000)
     });
   } catch {
     return { ok: false, reason: 'unavailable' };

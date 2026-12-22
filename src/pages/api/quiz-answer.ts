@@ -75,6 +75,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
         answer_index: answerIndex,
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
   } catch {
     return jsonResponse({ error: "Quiz service unavailable" }, 502);

@@ -11,6 +11,7 @@
 // drive it with a fake fetch and clock.
 
 import { createCachedResource } from './cachedResource.ts';
+import { DEFAULT_CMS_TIMEOUT_MS } from './cmsFetch.ts';
 
 export type PollCounts = Record<string, number>;
 
@@ -91,6 +92,7 @@ export function createPollWidgetStore(options: PollWidgetStoreOptions) {
     const response = await options.fetch(`${options.baseUrl}${path}`, {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(DEFAULT_CMS_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`${path} returned ${response.status}`);
     return response.json();
