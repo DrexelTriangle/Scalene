@@ -1,0 +1,29 @@
+<form id="tip"></form>
+
+<!-- ruleid: scalene-script-bound-once -->
+<script>
+  document.getElementById("tip")?.addEventListener("submit", (e) => e.preventDefault());
+</script>
+
+<!-- ruleid: scalene-script-bound-once -->
+<script>
+  // Mentioning astro:page-load in a comment is not binding on it.
+  document.getElementById("tip")?.addEventListener("submit", (e) => e.preventDefault());
+</script>
+
+<!-- ok: scalene-script-bound-once -->
+<script>
+  document.addEventListener("astro:page-load", () => {
+    document.getElementById("tip")?.addEventListener("submit", (e) => e.preventDefault());
+  });
+</script>
+
+<!-- ok: scalene-script-bound-once -->
+<script is:inline>
+  document.getElementById("tip").addEventListener("submit", (e) => e.preventDefault());
+</script>
+
+<!-- ok: scalene-script-bound-once -->
+<script>
+  console.log("no listener");
+</script>

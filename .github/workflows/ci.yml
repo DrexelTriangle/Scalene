@@ -117,6 +117,26 @@ jobs:
       - name: Check service worker build output
         run: node scripts/check-service-worker.mjs
 
+  # Repo-specific rules in .semgrep/, each written from a bug that shipped. The
+  # rule tests run from inside .semgrep/ because semgrep skips dot-directories
+  # given as a test target from the repo root.
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install semgrep
+        run: python -m pip install semgrep==1.190.0
+      - name: Rule tests
+        working-directory: .semgrep
+        run: semgrep --metrics=off --test .
+      - name: Scan
+        run: semgrep scan --metrics=off --config .semgrep --error .
+
   e2e:
     name: Smoke tests (Playwright)
     # Same rule as above: GitHub-hosted only, never the production runner.

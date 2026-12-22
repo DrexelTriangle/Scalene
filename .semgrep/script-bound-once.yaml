@@ -1,0 +1,23 @@
+rules:
+  - id: scalene-script-bound-once
+    languages: [regex]
+    severity: ERROR
+    message: >-
+      This bundled <script> adds a listener but never listens for
+      astro:page-load. BaseLayout uses <ClientRouter />, and a bundled script
+      runs once per browser session, so after the reader navigates away and back
+      the new page has no handler. A form then submits natively: nothing is
+      sent and what the reader typed goes into the URL. This broke poll votes,
+      the tipline and classifieds. Bind inside
+      document.addEventListener("astro:page-load", ...).
+    paths:
+      include:
+        - "*.astro"
+      exclude:
+        # Rendered only as a server island, whose script Astro inlines into the
+        # island response, so it runs on every insertion.
+        - "src/components/Comments.astro"
+    # A <script> with no is:inline/src/data type, whose body calls
+    # addEventListener( and nowhere names the event. Semgrep cannot parse .astro,
+    # so a script that uses the event for one listener but not another passes.
+    pattern-regex: '(?s)<script(?![^>]*\s(?:is:inline|src=|type="application/))[^>]*>(?=(?:(?!</script>).)*?addEventListener\()(?!(?:(?!</script>).)*?["'']astro:page-load["''])'

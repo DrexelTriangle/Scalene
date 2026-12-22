@@ -1,0 +1,13 @@
+rules:
+  - id: scalene-rerun-script-without-cfasync
+    languages: [regex]
+    severity: ERROR
+    message: >-
+      data-astro-rerun without data-cfasync="false". In production Cloudflare
+      Rocket Loader rewrites the script tag, so the script works on a reload but
+      not after client-side navigation, and localhost never shows it. This broke
+      "load more" on section pages. Add data-cfasync="false" to the tag.
+    paths:
+      include:
+        - "*.astro"
+    pattern-regex: '<script(?=[^>]*\sdata-astro-rerun)(?![^>]*\sdata-cfasync=["'']false["''])[^>]*>'
