@@ -244,6 +244,36 @@ test('client-side navigation from the homepage reaches a section and back', asyn
   expect(errors).toEqual([]);
 });
 
+// A form whose handler is gone submits natively: nothing is sent, and what the
+// reader typed ends up in the address bar.
+for (const { path, away, api } of [
+  { path: '/tipline', away: 'Guest Post', api: '/api/tipline' },
+  { path: '/classifieds', away: 'Contact Us', api: '/api/classifieds' },
+]) {
+  test(`the ${path} form still sends once after navigating away and back`, async ({ page }) => {
+    let sent = 0;
+    await page.route(`**${api}`, (route) => {
+      sent++;
+      return route.fulfill({ status: 200, body: 'ok' });
+    });
+    await page.goto(path);
+    await page.getByRole('link', { name: away, exact: true }).first().click();
+    await expect(page).not.toHaveURL(new RegExp(`${path}/?$`));
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${path}/?$`));
+
+    // Only one of the desktop and mobile classifieds forms is on screen.
+    const form = page.locator('form[id$="-form"]:visible');
+    await expect(form).toHaveCount(1);
+    for (const field of await form.locator('input[required]').all()) {
+      await field.fill((await field.getAttribute('max')) ?? 'reader@example.com'); // max: the date field
+    }
+    await form.getByRole('button', { name: 'Submit' }).click();
+    await expect(page).toHaveURL(/\/submitted\/?$/);
+    expect(sent).toBe(1);
+  });
+}
+
 test('unknown article slug returns 404', async ({ page }) => {
   const res = await page.goto('/news/this-article-does-not-exist-e2e');
   expect(res?.status()).toBe(404);

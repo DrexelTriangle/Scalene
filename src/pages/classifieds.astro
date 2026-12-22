@@ -208,6 +208,8 @@ const classifieds = await getClassifieds();
             </form>
     </div>
     <script>
+        // On astro:page-load, not at the top level: see tipline.astro.
+        document.addEventListener("astro:page-load", () => {
         document
             .getElementById("classifieds-form")
             ?.addEventListener("submit", async (e) => {
@@ -259,5 +261,6 @@ const classifieds = await getClassifieds();
                     window.location.replace("/error");
                 }
             });
+        });
     </script>
 </BaseLayout>

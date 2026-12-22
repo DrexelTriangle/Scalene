@@ -35,26 +35,31 @@ import '../styles/global.css';
     </form>
 
     <script>
-        document.getElementById("tipline-form")?.addEventListener("submit", async (e) => {
-        e.preventDefault(); // stop page reload
+        // This script runs once per browser session, so binding at the top level
+        // is lost when the reader leaves and comes back through <ClientRouter />:
+        // the form then submits natively and the tip lands in the URL, unsent.
+        document.addEventListener("astro:page-load", () => {
+            document.getElementById("tipline-form")?.addEventListener("submit", async (e) => {
+                e.preventDefault(); // stop page reload
 
-        const fd = new FormData(e.target as HTMLFormElement);
-        const data = {
-            name: fd.get("name"),
-            email: fd.get("email"),
-            message: fd.get("message")
-        };
-        const res = await fetch("/api/tipline", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data)
-        });
+                const fd = new FormData(e.target as HTMLFormElement);
+                const data = {
+                    name: fd.get("name"),
+                    email: fd.get("email"),
+                    message: fd.get("message")
+                };
+                const res = await fetch("/api/tipline", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
 
-        if (res.ok) {
-            window.location.replace("/submitted");
-        } else {
-            window.location.replace("/error");
-        }
+                if (res.ok) {
+                    window.location.replace("/submitted");
+                } else {
+                    window.location.replace("/error");
+                }
+            });
         });
     </script>
 </BaseLayout>
