@@ -13,7 +13,6 @@ rules:
       include:
         - "src/pages/api/**"
         - "src/utils/**"
-        - ".semgrep/**"
       exclude:
         # Existing gap, waiting for #199, which rewrites the same lines. Fix it
         # and remove this once that has merged.

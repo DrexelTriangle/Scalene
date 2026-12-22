@@ -10,4 +10,4 @@ rules:
     paths:
       include:
         - "*.astro"
-    pattern-regex: '<script(?=[^>]*\sdata-astro-rerun)(?![^>]*\sdata-cfasync="false")[^>]*>'
+    pattern-regex: '<script(?=[^>]*\sdata-astro-rerun)(?![^>]*\sdata-cfasync=["'']false["''])[^>]*>'

@@ -18,5 +18,6 @@ rules:
         # island response, so it runs on every insertion.
         - "src/components/Comments.astro"
     # A <script> with no is:inline/src/data type, whose body calls
-    # addEventListener( and nowhere names the event.
+    # addEventListener( and nowhere names the event. Semgrep cannot parse .astro,
+    # so a script that uses the event for one listener but not another passes.
     pattern-regex: '(?s)<script(?![^>]*\s(?:is:inline|src=|type="application/))[^>]*>(?=(?:(?!</script>).)*?addEventListener\()(?!(?:(?!</script>).)*?["'']astro:page-load["''])'
