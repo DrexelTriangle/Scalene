@@ -52,6 +52,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
         author_url: authorUrl,
         content,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     const text = await response.text();

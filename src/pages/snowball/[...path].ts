@@ -41,6 +41,7 @@ export const GET: APIRoute = async ({ params, request, redirect }) => {
     const res = await fetch(`${mediaBaseUrl}/wp-content/snowball/${file}`, {
       redirect: "follow",
       headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) {
       return new Response(null, { status: res.status === 404 ? 404 : 502 });

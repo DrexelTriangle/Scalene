@@ -1,4 +1,5 @@
 import type { APIContext } from "astro";
+import { postToSlack } from "../../utils/slackWebhook";
 
 export const prerender = false;
 
@@ -24,32 +25,33 @@ export async function POST({ request }: APIContext) {
     data = Object.fromEntries(form.entries());
   }
 
-  const created = await fetch(`${normalizedCmsBaseUrl}/classifieds`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      name: data.name,
-      email: data.email,
-      label: data.category,
-      message: data.message,
-      end_date: data.end,
-    }),
-  });
-
   // Failing loudly matters here: the form sends the reader to /error on a
   // non-ok response, which is far better than silently dropping the classified.
-  if (!created.ok) {
+  let classified: { id: number };
+  try {
+    const created = await fetch(`${normalizedCmsBaseUrl}/classifieds`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        name: data.name,
+        email: data.email,
+        label: data.category,
+        message: data.message,
+        end_date: data.end,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!created.ok) throw new Error(`CMS returned ${created.status}`);
+    classified = await created.json();
+  } catch (err) {
+    console.error("[api/classifieds] classified not saved", err);
     return new Response("could not save classified", { status: 502 });
   }
-
-  const classified = (await created.json()) as { id: number };
 
   // Slack is a notification, not the record. A failure to post must not fail
   // the submission — it is already safely in the CMS queue.
   try {
-    await fetch(import.meta.env.SLACK_WEBHOOK_CLASSIFIEDS, {
-      method: "POST",
-      body: JSON.stringify({
+    await postToSlack(import.meta.env.SLACK_WEBHOOK_CLASSIFIEDS, {
         blocks: [
           {
             type: "section",
@@ -78,7 +80,6 @@ export async function POST({ request }: APIContext) {
             ],
           },
         ],
-      }),
     });
   } catch (err) {
     console.error("classified saved but Slack notification failed", err);
