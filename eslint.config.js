@@ -6,7 +6,8 @@ import eslintPluginAstro from "eslint-plugin-astro";
 export default [
   {
     // .asset-archive/: earlier builds' minified _astro/ output (scripts/asset-retention.mjs).
-    ignores: ["dist/", ".astro/", "node_modules/", "public/", ".asset-archive/"],
+    // .semgrep/: rule tests, wrong on purpose.
+    ignores: ["dist/", ".astro/", "node_modules/", "public/", ".asset-archive/", ".semgrep/"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

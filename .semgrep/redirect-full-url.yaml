@@ -1,0 +1,14 @@
+rules:
+  - id: scalene-redirect-appends-full-url
+    languages: [regex]
+    severity: ERROR
+    message: >-
+      request.url is the whole URL, not the path. Appended to a host it sent
+      every article to "https://www.<host>http://localhost/article/...". Take
+      pathname and search from new URL(request.url) instead.
+    paths:
+      include:
+        - "*.astro"
+        - "*.ts"
+    # Inside one redirect(...) call: ${request.url} or "..." + request.url.
+    pattern-regex: '\bredirect\([^;]*?(?:\$\{\s*(?:\w+\.)*request\.url\s*\}|\+\s*(?:\w+\.)*request\.url\b)'

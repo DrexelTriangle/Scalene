@@ -1,0 +1,22 @@
+<!-- ruleid: scalene-rerun-script-without-cfasync -->
+<script is:inline define:vars={{ url }} data-astro-rerun>
+  load(url);
+</script>
+
+<!-- ok: scalene-rerun-script-without-cfasync -->
+<script is:inline define:vars={{ url }} data-astro-rerun data-cfasync="false">
+  load(url);
+</script>
+
+<!-- ok: scalene-rerun-script-without-cfasync -->
+<script
+  data-cfasync="false"
+  data-astro-rerun
+>
+  load();
+</script>
+
+<!-- ok: scalene-rerun-script-without-cfasync -->
+<script is:inline>
+  load();
+</script>

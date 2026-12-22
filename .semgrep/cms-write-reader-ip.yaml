@@ -1,0 +1,35 @@
+rules:
+  - id: scalene-cms-write-without-reader-ip
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      This sends a reader's submission to the CMS without X-Forwarded-For. The
+      CMS rate limits public writes per IP, and without the header every reader
+      shares this server's address, so a limit of 5 a minute becomes 5 a minute
+      for the whole site. It turned away poll votes. Pass the route's
+      clientAddress on:
+      ...(clientAddress ? { "X-Forwarded-For": clientAddress } : {}).
+    paths:
+      include:
+        - "src/pages/api/**"
+        - "src/utils/**"
+        - ".semgrep/**"
+      exclude:
+        # Existing gap, waiting for #199, which rewrites the same lines. Fix it
+        # and remove this once that has merged.
+        - "src/pages/api/classifieds.ts"
+    patterns:
+      - pattern-either:
+          - pattern: "$FETCH($URL, {..., method: 'POST', ..., headers: $HEADERS, ...})"
+          - pattern: "$FETCH($URL, {..., headers: $HEADERS, ..., method: 'POST', ...})"
+      - metavariable-regex:
+          metavariable: $FETCH
+          regex: (?i)^[\w.]*fetch\w*$
+      # The CMS base URL by its names in this repo, and pollStore's pollUrl.
+      - metavariable-regex:
+          metavariable: $URL
+          regex: (?i).*(cms\w*url|pollUrl)
+      # Only a literal: headers built up in a variable are not judged.
+      - metavariable-regex:
+          metavariable: $HEADERS
+          regex: (?is)^\{(?!.*x-forwarded-for)
