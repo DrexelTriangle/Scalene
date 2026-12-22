@@ -13,7 +13,7 @@ const normalizedCmsBaseUrl = String(cmsBaseUrl).replace(/\/$/, "");
  * message lost it. Now the buttons carry the CMS row id, and the same row can be
  * moderated from the CMS queue if nobody clicks.
  */
-export async function POST({ request }: APIContext) {
+export async function POST({ request, clientAddress }: APIContext) {
   let data;
 
   const contentType = request.headers.get("content-type") || "";
@@ -31,7 +31,12 @@ export async function POST({ request }: APIContext) {
   try {
     const created = await fetch(`${normalizedCmsBaseUrl}/classifieds`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        // The CMS allows 5 a minute per address; without this, per site.
+        ...(clientAddress ? { "X-Forwarded-For": clientAddress } : {}),
+      },
       body: JSON.stringify({
         name: data.name,
         email: data.email,
