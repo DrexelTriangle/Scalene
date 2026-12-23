@@ -26,6 +26,9 @@ const PNG = Buffer.from(
   'base64',
 );
 
+/** Classifieds posted to the stub, listed at /v1/classifieds/submissions. */
+const classifieds = [];
+
 /** /v1/sections/news/articles?limit=20&offset=0 -> sections__news__articles@limit=20&offset=0.json */
 export function fixtureName(pathAndQuery) {
   const [path, query = ''] = pathAndQuery.replace(/^\/v1\/?/, '').split('?');
@@ -87,6 +90,21 @@ const server = createServer(async (req, res) => {
   if (req.method === 'GET' && existsSync(file)) {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'max-age=60' });
     return res.end(readFileSync(file));
+  }
+
+  if (req.method === 'GET' && url === '/v1/classifieds/submissions') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify(classifieds));
+  }
+  if (req.method === 'POST' && url === '/v1/classifieds') {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const submission = JSON.parse(body);
+    classifieds.push(submission);
+    // The CMS's own rules for what it saves.
+    const ok = submission.name && submission.email?.includes('@') && submission.message;
+    res.writeHead(ok ? 201 : 400, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify(ok ? { id: classifieds.length } : { error: 'invalid classified' }));
   }
 
   console.log(`[stub-cms] no fixture for ${req.method} ${url} (${fixtureName(url)})`);
