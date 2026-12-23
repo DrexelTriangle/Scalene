@@ -37,12 +37,28 @@ export function fixtureName(pathAndQuery) {
 
 mkdirSync(FIXTURES, { recursive: true });
 
+/** @type {string[]} */
+const slackMessages = [];
+
 const server = createServer(async (req, res) => {
   const url = req.url ?? '/';
 
   if (url.includes('/wp-content/')) {
     res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
     return res.end(PNG);
+  }
+  // Stands in for the tip line's Slack webhook: POST records a message (or
+  // refuses it, if it says "refuse this"), GET lists what arrived.
+  if (url === '/slack/tips') {
+    if (req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify(slackMessages));
+    }
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    slackMessages.push(JSON.parse(body).text);
+    res.writeHead(body.includes('refuse this') ? 500 : 200);
+    return res.end();
   }
   if (!url.startsWith('/v1')) {
     res.writeHead(404, { 'content-type': 'application/json' });

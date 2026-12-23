@@ -1,24 +1,13 @@
 import type { APIContext } from "astro";
+import { relayFormToSlack } from "../../utils/slackWebhook";
 
 export const prerender = false;
-export async function POST({ request }: APIContext) {
-  let data;
+export async function POST({ request, redirect }: APIContext) {
+  const response = await relayFormToSlack(request, import.meta.env.SLACK_WEBHOOK_TIPS, (data) =>
+    `NEW TIP \n-----\n *Subject*: ${data.name} \n *Contact*: ${data.email} \n\n Additional Info: ${data.message}`);
 
-  const contentType = request.headers.get("content-type") || "";
-
-  if (contentType.includes("application/json")) {
-    data = await request.json();
-  } else {
-    const form = await request.formData();
-    data = Object.fromEntries(form.entries());
-  }
-
-  await fetch(import.meta.env.SLACK_WEBHOOK_TIPS, {
-    method: "POST",
-    body: JSON.stringify({
-      text: `NEW TIP \n-----\n *Subject*: ${data.name} \n *Contact*: ${data.email} \n\n Additional Info: ${data.message}`
-    })
-  });
-
-  return new Response("ok");
+  // The page's script sends JSON and picks the next page itself. A plain form
+  // post is a browser navigation, so it needs a page to land on.
+  if (request.headers.get("content-type")?.includes("application/json")) return response;
+  return redirect(response.ok ? "/submitted" : "/error", 303);
 }

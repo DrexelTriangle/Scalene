@@ -19,7 +19,7 @@ import '../styles/global.css';
         Have some interesting news, a breaking story, or an upcoming event you want us to cover? <br/>
         Are you a member of the Drexel Community and want to write the article yourself and submit it as a guest post? Submit it <a href="/guest" class="underline hover:text-triangleBlue">here</a>.
     </div>
-    <form id="tipline-form" class="flex flex-wrap xl:max-w-[1200px] lg:max-w-[900px] max-w-[90%] mx-[auto] gap-[16px] text-[14px]">
+    <form method="POST" action="/api/tipline" data-astro-reload id="tipline-form" class="flex flex-wrap xl:max-w-[1200px] lg:max-w-[900px] max-w-[90%] mx-[auto] gap-[16px] text-[14px]">
     <label class="font-libre w-[calc(50%-8px)]">
         <span class="block w-[100%]">Subject<b class="text-red-500">*</b></span>
         <input name="name" required class="border-[1px] border-solid border-triangleBlue w-[100%] p-2 rounded-[10px]"/>
@@ -35,26 +35,30 @@ import '../styles/global.css';
     </form>
 
     <script>
-        document.getElementById("tipline-form")?.addEventListener("submit", async (e) => {
-        e.preventDefault(); // stop page reload
+        // On astro:page-load, not at the top level: this script runs once, but
+        // <ClientRouter /> swaps in a new form each time the reader comes back.
+        document.addEventListener("astro:page-load", () => {
+            document.getElementById("tipline-form")?.addEventListener("submit", async (e) => {
+                e.preventDefault(); // stop page reload
 
-        const fd = new FormData(e.target as HTMLFormElement);
-        const data = {
-            name: fd.get("name"),
-            email: fd.get("email"),
-            message: fd.get("message")
-        };
-        const res = await fetch("/api/tipline", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data)
-        });
+                const fd = new FormData(e.target as HTMLFormElement);
+                const data = {
+                    name: fd.get("name"),
+                    email: fd.get("email"),
+                    message: fd.get("message")
+                };
+                const res = await fetch("/api/tipline", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
 
-        if (res.ok) {
-            window.location.replace("/submitted");
-        } else {
-            window.location.replace("/error");
-        }
+                if (res.ok) {
+                    window.location.replace("/submitted");
+                } else {
+                    window.location.replace("/error");
+                }
+            });
         });
     </script>
 </BaseLayout>
