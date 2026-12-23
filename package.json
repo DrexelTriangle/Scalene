@@ -12,7 +12,7 @@
     "lint:fix": "eslint . --fix",
     "test": "node --experimental-strip-types --test \"tests/*.test.ts\"",
     "test:e2e": "playwright test",
-    "test:e2e:build": "CMS_API_BASE_URL=http://127.0.0.1:4010/v1 MEDIA_BASE_URL=http://127.0.0.1:4010 SITE_ORIGIN=http://127.0.0.1:4321 npm run build"
+    "test:e2e:build": "CMS_API_BASE_URL=http://127.0.0.1:4010/v1 MEDIA_BASE_URL=http://127.0.0.1:4010 SITE_ORIGIN=http://127.0.0.1:4321 SLACK_WEBHOOK_TIPS=http://127.0.0.1:4010/slack/tips npm run build"
   },
   "engines": {
     "node": ">=22.23.4"
