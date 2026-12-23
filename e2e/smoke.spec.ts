@@ -272,6 +272,9 @@ for (const { path, away, api, forms } of [
     await arrived(1);
     await page.goBack();
     await arrived(2);
+    // page-load fires while the back transition is still drawn over the page,
+    // where it takes every click. Astro drops this attribute when it is gone.
+    await expect(page.locator('html')).not.toHaveAttribute('data-astro-transition');
 
     const form = page.locator(forms).filter({ visible: true });
     await expect(form).toHaveCount(1);
@@ -281,6 +284,28 @@ for (const { path, away, api, forms } of [
     await form.getByRole('button', { name: 'Submit' }).click();
     await expect(page).toHaveURL(/\/submitted\/?$/);
     expect(sent).toBe(1);
+  });
+}
+
+// The sticky header rests on the end of <main>, which on a phone is just below
+// Submit. Scrolled to the top, Submit used to sit under it, and hovering made
+// Submit taller, which moved the header while the button was being pressed.
+for (const path of ['/tipline', '/classifieds', '/contact', '/guest', '/subscribe']) {
+  test(`the ${path} submit button is clear of the sticky header and keeps its size`, async ({ page }) => {
+    await page.goto(path);
+    const submit = page.locator('main form').getByRole('button', { name: /^(Submit|Subscribe)$/ }).filter({ visible: true });
+    await expect(submit).toHaveCount(1);
+    await submit.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    // Polled: the header changes height in a scroll handler.
+    await expect.poll(() => submit.evaluate((el) =>
+      el.getBoundingClientRect().top - document.getElementById('scrollnav')!.getBoundingClientRect().bottom,
+    )).toBeGreaterThanOrEqual(0);
+
+    const height = () => submit.evaluate((el) => el.getBoundingClientRect().height);
+    const before = await height();
+    await submit.hover();
+    await expect(submit).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    expect(await height()).toBe(before);
   });
 }
 
