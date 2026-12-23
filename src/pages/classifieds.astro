@@ -52,7 +52,11 @@ const classifieds = await getClassifieds();
             class="hidden sm:block main-side"
         >
         <h1 class="font-roboto-slab uppercase font-extrabold"> Submit your own </h1>
+            {/* Both forms use the field names /api/classifieds reads. */}
             <form
+                method="POST"
+                action="/api/classifieds"
+                data-astro-reload
                 id="classifieds-form"
                 class="flex flex-wrap xl:max-w-[1200px] lg:max-w-[900px] max-w-[90%] mx-[auto] gap-[16px] text-[14px]"
             >
@@ -81,7 +85,7 @@ const classifieds = await getClassifieds();
                         >Category<b class="text-red-500">*</b></span
                     >
                     <select
-                        name="type"
+                        name="category"
                         class="border-[1px] border-solid border-triangleBlue w-[100%] p-2 rounded-[10px]"
                     >
                         <option value="Other" disabled selected hidden
@@ -132,6 +136,9 @@ const classifieds = await getClassifieds();
     <div class="block md:hidden">
         <h1 class="font-roboto-slab uppercase font-extrabold xl:max-w-[1200px] lg:max-w-[900px] max-w-[90%] mx-[auto]"> Submit your own </h1>
             <form
+                method="POST"
+                action="/api/classifieds"
+                data-astro-reload
                 id="classifieds-mobile-form"
                 class="flex flex-wrap xl:max-w-[1200px] lg:max-w-[900px] max-w-[90%] mx-[auto] gap-[16px] text-[14px]"
             >
@@ -140,7 +147,7 @@ const classifieds = await getClassifieds();
                         >Name<b class="text-red-500">*</b></span
                     >
                     <input
-                        name="namemobile"
+                        name="name"
                         required
                         class="border-[1px] border-solid border-triangleBlue w-[100%] p-2 rounded-[10px]"
                     />
@@ -150,7 +157,7 @@ const classifieds = await getClassifieds();
                         >Email<b class="text-red-500">*</b></span
                     >
                     <input
-                        name="emailmobile"
+                        name="email"
                         required
                         class="border-[1px] border-solid border-triangleBlue w-[100%] p-2 rounded-[10px]"
                     /></label
@@ -160,7 +167,7 @@ const classifieds = await getClassifieds();
                         >Category<b class="text-red-500">*</b></span
                     >
                     <select
-                        name="typemobile"
+                        name="category"
                         class="border-[1px] border-solid border-triangleBlue w-[100%] p-2 rounded-[10px]"
                     >
                         <option value="Other" disabled selected hidden
@@ -195,7 +202,7 @@ const classifieds = await getClassifieds();
                         >Message<b class="text-red-500">*</b></span
                     >
                     <textarea
-                        name="messagemobile"
+                        name="message"
                         maxlength="300"
                         class="resize-none border-[1px] border-solid border-triangleBlue w-[100%] h-[140px] p-2 rounded-[10px]"
                     ></textarea>
@@ -208,56 +215,27 @@ const classifieds = await getClassifieds();
             </form>
     </div>
     <script>
-        document
-            .getElementById("classifieds-form")
-            ?.addEventListener("submit", async (e) => {
-                e.preventDefault(); // stop page reload
+        // On astro:page-load, not at the top level: this script runs once, but
+        // <ClientRouter /> swaps in new forms each time the reader comes back.
+        document.addEventListener("astro:page-load", () => {
+            for (const id of ["classifieds-form", "classifieds-mobile-form"]) {
+                document.getElementById(id)?.addEventListener("submit", async (e) => {
+                    e.preventDefault(); // stop page reload
 
-                const fd = new FormData(e.target as HTMLFormElement);
-                const data = {
-                    name: fd.get("name"),
-                    email: fd.get("email"),
-                    message: fd.get("message"),
-                    category: fd.get("type"),
-                    end: fd.get("end"),
-                };
-                const res = await fetch("/api/classifieds", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data),
+                    const fd = new FormData(e.target as HTMLFormElement);
+                    const res = await fetch("/api/classifieds", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(Object.fromEntries(fd)),
+                    });
+
+                    if (res.ok) {
+                        window.location.replace("/submitted");
+                    } else {
+                        window.location.replace("/error");
+                    }
                 });
-
-                if (res.ok) {
-                    window.location.replace("/submitted");
-                } else {
-                    window.location.replace("/error");
-                }
-            });
-
-         document
-            .getElementById("classifieds-mobile-form")
-            ?.addEventListener("submit", async (e) => {
-                e.preventDefault(); // stop page reload
-
-                const fd = new FormData(e.target as HTMLFormElement);
-                const data = {
-                    name: fd.get("namemobile"),
-                    email: fd.get("emailmobile"),
-                    message: fd.get("messagemobile"),
-                    category: fd.get("typemobile"),
-                    end: fd.get("end"),
-                };
-                const res = await fetch("/api/classifieds", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data),
-                });
-
-                if (res.ok) {
-                    window.location.replace("/submitted");
-                } else {
-                    window.location.replace("/error");
-                }
-            });
+            }
+        });
     </script>
 </BaseLayout>

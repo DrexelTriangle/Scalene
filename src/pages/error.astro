@@ -3,16 +3,6 @@ export const prerender = false;
 import Header from '../components/Header.astro';
 import BaseLayout from "../layouts/BaseLayout.astro";
 import '../styles/global.css';
-
-import { search } from '../utils/db';
-
-const s = Astro.url.searchParams.get('s');
-
-const posts = s ? await search(s) : undefined;
-
-if (!posts || posts.length == 0) {
-  return Astro.rewrite('/404');
-}
 ---
 <BaseLayout title="Something went wrong">
     <Header/>

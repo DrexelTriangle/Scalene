@@ -12,7 +12,7 @@ const normalizedCmsBaseUrl = String(cmsBaseUrl).replace(/\/$/, "");
  * message lost it. Now the buttons carry the CMS row id, and the same row can be
  * moderated from the CMS queue if nobody clicks.
  */
-export async function POST({ request }: APIContext) {
+async function saveClassified(request: Request): Promise<Response> {
   let data;
 
   const contentType = request.headers.get("content-type") || "";
@@ -24,25 +24,28 @@ export async function POST({ request }: APIContext) {
     data = Object.fromEntries(form.entries());
   }
 
-  const created = await fetch(`${normalizedCmsBaseUrl}/classifieds`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      name: data.name,
-      email: data.email,
-      label: data.category,
-      message: data.message,
-      end_date: data.end,
-    }),
-  });
-
   // Failing loudly matters here: the form sends the reader to /error on a
   // non-ok response, which is far better than silently dropping the classified.
-  if (!created.ok) {
+  let classified: { id: number };
+  try {
+    const created = await fetch(`${normalizedCmsBaseUrl}/classifieds`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        name: data.name,
+        email: data.email,
+        label: data.category,
+        message: data.message,
+        end_date: data.end,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!created.ok) throw new Error(`CMS returned ${created.status}`);
+    classified = await created.json();
+  } catch (err) {
+    console.error("[api/classifieds] classified not saved", err);
     return new Response("could not save classified", { status: 502 });
   }
-
-  const classified = (await created.json()) as { id: number };
 
   // Slack is a notification, not the record. A failure to post must not fail
   // the submission — it is already safely in the CMS queue.
@@ -85,4 +88,13 @@ export async function POST({ request }: APIContext) {
   }
 
   return new Response("ok");
+}
+
+export async function POST({ request, redirect }: APIContext) {
+  const response = await saveClassified(request);
+
+  // The page's script sends JSON and picks the next page itself. A plain form
+  // post is a browser navigation, so it needs a page to land on.
+  if (request.headers.get("content-type")?.includes("application/json")) return response;
+  return redirect(response.ok ? "/submitted" : "/error", 303);
 }
